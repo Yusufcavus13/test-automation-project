@@ -3,6 +3,12 @@
 # Aksi halde CI'da "driver/browser bulunamadi" hatasi alinir.
 set -uo pipefail
 
+# Bu kontrol yalnizca Playwright kullanan Maven projeleri icindir.
+# Baska bir projeye kopyalanirsa sessizce atlanir.
+[ -f pom.xml ] || exit 0
+grep -q "playwright" pom.xml 2>/dev/null || exit 0
+[ -f .github/workflows/test.yml ] || exit 0
+
 POM_VER=$(grep -oE '<playwright\.version>[^<]+' pom.xml | sed 's/.*>//')
 CI_VER=$(grep -oE 'playwright/java:v[0-9.]+' .github/workflows/test.yml | head -1 | sed 's/.*:v//')
 
