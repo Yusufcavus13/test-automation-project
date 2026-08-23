@@ -1,0 +1,36 @@
+# --- Derleme çıktıları (build artifacts) ---
+target/
+build/
+out/
+bin/
+*.class
+*.jar
+*.war
+
+# --- Bağımlılık klasörleri ---
+node_modules/
+.gradle/
+.m2/
+
+# --- IDE ---
+.idea/
+*.iml
+.vscode/
+*.swp
+
+# --- İşletim sistemi ---
+.DS_Store
+Thumbs.db
+
+# --- Test / rapor çıktıları ---
+coverage/
+*.log
+playwright-report/
+test-results/
+
+# --- Gizli bilgiler (ASLA commit edilmez) ---
+.env
+.env.local
+*.pem
+*.keystore
+*.jks

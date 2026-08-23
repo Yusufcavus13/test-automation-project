@@ -1,27 +1,67 @@
-name: Java Test Automation (JUnit & Playwright)
+name: Kalite Kapisi
 
 on:
   push:
-    branches: [ "main" ]
+    branches-ignore: []          # her dalda hizli kapi kosar
   pull_request:
     branches: [ "main" ]
 
+concurrency:                      # ayni dala yeni push gelirse eskisini iptal et
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  test:
+  # ---- HIZLI KAPI: her push'ta, ~1 dk ----
+  hizli-kapi:
+    name: Hizli kapi (format + lint + build + test)
     runs-on: ubuntu-latest
-    container:
-      image: mcr.microsoft.com/playwright/java:v1.44.0-jammy
-
     steps:
-      - name: Kodu Repodan Çek
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Testleri Koştur (JUnit & Playwright)
-        run: mvn test
+      - name: JDK 21 kur
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven                 # ~/.m2 onbellege alinir
 
-      - name: Test Raporlarını Yükle
+      - name: Kapiyi calistir
+        run: ./scripts/verify.sh fast
+
+      - name: Test raporlarini yukle
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: surefire-test-reports
+          name: hizli-kapi-raporlari
           path: target/surefire-reports/
+          if-no-files-found: ignore
+
+  # ---- DERIN KAPI: sadece PR'da, yavas tarayici testleri ----
+  derin-kapi:
+    name: Derin kapi (+ Playwright e2e)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    container:
+      # ONEMLI: bu surum pom.xml'deki playwright.version ile AYNI olmali,
+      # yoksa "driver/browser bulunamadi" hatasi alinir.
+      image: mcr.microsoft.com/playwright/java:v1.49.0-jammy
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Maven onbellegi
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
+          restore-keys: ${{ runner.os }}-m2-
+
+      - name: Kapiyi calistir (e2e dahil)
+        run: ./scripts/verify.sh deep
+
+      - name: Test raporlarini yukle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: derin-kapi-raporlari
+          path: target/surefire-reports/
+          if-no-files-found: ignore
