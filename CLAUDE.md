@@ -22,6 +22,10 @@ kapiyi calistir.
 3. **`main` dalina dogrudan commit/push yok.** Yeni dal ac, PR ac.
    Birlestirme kararini kullanici verir.
 4. **`git push --force` yasak.** Gecmisi silme, yeni commit at.
+   3. ve 4. maddeyi `.git/hooks/pre-push` zorlar; kurmak icin
+   `./scripts/install-git-hooks.sh`. Bu kanca komut metnine degil gercek
+   push olayina baktigi icin yanlis alarm vermez ve kullanicinin kendi
+   terminalindeki push'lari da kapsar.
 5. **Sir/anahtar/parola koda yazilmaz.** Ortam degiskeni veya GitHub Secrets kullan.
 6. **Kapsam (coverage) tabanini dusurme.** Yeni kod yaziyorsan testini de yaz.
 

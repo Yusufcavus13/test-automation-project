@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+#
+# git-native pre-push kancasi.
+#
+# Kurmak icin:  ./scripts/install-git-hooks.sh
+#
+# Neden Claude tarafindaki bir kanca degil: o yaklasim calistirilan komutun
+# METNINE bakmak zorundadir; icinde "git push" gecen bir dosya yazmak bile
+# yanlis alarma yol acar. Git bu scripti YALNIZCA gercek bir push sirasinda
+# calistirir, dolayisiyla yanlis alarm veremez ve kullanicinin kendi
+# terminalinden yaptigi push'lari da kapsar.
+#
+# git bu kancayi soyle cagirir:
+#   $1 = uzak depo adi, $2 = uzak depo adresi
+#   stdin satirlari: <yerel-ref> <yerel-sha> <uzak-ref> <uzak-sha>
+
+set -uo pipefail
+
+ROOT="$(git rev-parse --show-toplevel)"
+ZERO="0000000000000000000000000000000000000000"
+
+PROTECTED=$(git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null | sed 's|origin/||')
+PROTECTED=${PROTECTED:-main}
+[ -f "$ROOT/gate.conf" ] && . "$ROOT/gate.conf"
+PROTECTED=${GATE_PROTECTED_BRANCH:-$PROTECTED}
+
+while read -r LOCAL_REF LOCAL_SHA REMOTE_REF REMOTE_SHA; do
+  [ -z "${REMOTE_REF:-}" ] && continue
+
+  # 1) Korunan dala dogrudan push yasak
+  if [ "$REMOTE_REF" = "refs/heads/$PROTECTED" ]; then
+    echo "ENGELLENDI: '$PROTECTED' dalina dogrudan push yapilamaz." >&2
+    echo "  Yeni bir dal ac, oraya push et, PR ac. Birlestirme karari insanda." >&2
+    exit 1
+  fi
+
+  # 2) Gecmisi ezen (force / non-fast-forward) push yasak
+  if [ "$REMOTE_SHA" != "$ZERO" ] && [ "$LOCAL_SHA" != "$ZERO" ]; then
+    if ! git merge-base --is-ancestor "$REMOTE_SHA" "$LOCAL_SHA" 2>/dev/null; then
+      echo "ENGELLENDI: gecmisi ezen (force) push. Yeni bir commit at." >&2
+      exit 1
+    fi
+  fi
+done
+
+# 3) Kalite kapisi
+if [ ! -x "$ROOT/scripts/verify.sh" ]; then
+  echo "UYARI: scripts/verify.sh bulunamadi, kalite kapisi atlandi." >&2
+  exit 0
+fi
+
+echo "pre-push: kalite kapisi calistiriliyor..."
+if ! "$ROOT/scripts/verify.sh" fast; then
+  echo "" >&2
+  echo "ENGELLENDI: kalite kapisi kapali, push iptal edildi." >&2
+  exit 1
+fi
+exit 0

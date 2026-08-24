@@ -3,6 +3,15 @@
 Kodun kendi kendini kontrol ettigi, hatali kodun GitHub'a girmesini engelleyen
 bir sistem. Dilden bagimsiz calisir.
 
+## Kurulum (depoyu her klonladiginda bir kez)
+
+```bash
+./scripts/install-git-hooks.sh
+```
+
+Bu, git'in `pre-push` kancasini kurar: korunan dala dogrudan push'u ve
+gecmisi ezen push'u engeller, ayrica push oncesi kapiyi kosar.
+
 ## Tek komut
 
 ```bash
@@ -29,7 +38,7 @@ Claude kod yazar
    +-- [hook] "bitti" demeye kalkinca TAM kapi kosar
    |          kirmizi ise BITIREMEZ, duzeltmeye devam eder
    |
-   +-- [hook] push etmeye kalkinca kapi + main korumasi
+   +-- [git]  push etmeye kalkinca kapi + main korumasi
    |
    +-- [CI]   GitHub'da ayni komut tekrar kosar
    |
@@ -49,7 +58,10 @@ scripts/
   checks/              <- projeye ozel kurallar
     playwright-surum-uyumu.sh
   hooks/               <- Claude Code kancalari
-    post-edit.sh  stop-gate.sh  pre-push.sh
+    post-edit.sh  stop-gate.sh
+  git-hooks/           <- git'in kendi kancalari
+    pre-push
+  install-git-hooks.sh <- kancalari .git/hooks/ altina kurar
 .claude/settings.json  <- kancalarin baglandigi yer
 CLAUDE.md              <- Claude'un uymak zorunda oldugu kurallar
 ```
@@ -57,7 +69,8 @@ CLAUDE.md              <- Claude'un uymak zorunda oldugu kurallar
 ## Baska bir projeye tasima
 
 1. `scripts/`, `.claude/settings.json` ve `CLAUDE.md` dosyalarini kopyala.
-2. `./scripts/verify.sh` calistir — proje tipini kendi bulur.
+2. `./scripts/install-git-hooks.sh` calistir.
+3. `./scripts/verify.sh` calistir — proje tipini kendi bulur.
 3. Tanimadiysa `scripts/adapters/` altina bir dosya ekle, 7 fonksiyon yaz.
 
 Desteklenen: Java/Maven, Gradle (Android dahil), Node/TypeScript, Python,
